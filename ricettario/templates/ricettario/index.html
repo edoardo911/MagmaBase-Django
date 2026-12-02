@@ -1,0 +1,104 @@
+{% extends "ricettario/base.html" %}
+
+{% block title %}{{ entity_title }} | Ricettario MagmaBase{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <aside class="col-12 col-lg-3">
+        <section class="card shadow-sm">
+            <div class="card-body">
+                <h1 class="h5 mb-3">Filtro ricerca</h1>
+                <form method="get" action="{% url 'index' %}">
+                    <input type="hidden" name="entity" value="{{ entity }}">
+                    {% if entity == "libro" %}
+                        <div class="mb-3">
+                            <label class="form-label" for="isbn">Codice ISBN</label>
+                            <input class="form-control" id="isbn" name="isbn" value="{{ filters.isbn }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="titolo">Titolo</label>
+                            <input class="form-control" id="titolo" name="titolo" value="{{ filters.titolo }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="anno">Anno</label>
+                            <input class="form-control" id="anno" name="anno" inputmode="numeric" value="{{ filters.anno }}">
+                        </div>
+                    {% elif entity == "ricetta" %}
+                        <div class="mb-3">
+                            <label class="form-label" for="numero">Numero</label>
+                            <input class="form-control" id="numero" name="numero" inputmode="numeric" value="{{ filters.numero }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="nome">Nome</label>
+                            <input class="form-control" id="nome" name="nome" value="{{ filters.nome }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="tipo">Tipo</label>
+                            <input class="form-control" id="tipo" name="tipo" value="{{ filters.tipo }}">
+                        </div>
+                    {% else %}
+                        <div class="mb-3">
+                            <label class="form-label" for="codice">Codice</label>
+                            <input class="form-control" id="codice" name="codice" inputmode="numeric" value="{{ filters.codice }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="nome">Nome</label>
+                            <input class="form-control" id="nome" name="nome" value="{{ filters.nome }}">
+                        </div>
+                    {% endif %}
+                    <button class="btn btn-rose w-100" type="submit">Cerca</button>
+                </form>
+            </div>
+        </section>
+    </aside>
+    <section class="col-12 col-lg-9">
+        <h1 class="h3">Risultati della ricerca: {{ entity_title }}</h1>
+        {% if filter_error %}
+            <div class="alert alert-warning">Inserisci un valore numerico valido per il filtro.</div>
+        {% endif %}
+        <p class="text-secondary">Seleziona un risultato per visualizzarne i dettagli.</p>
+        {% if entity == "ricetta" %}
+            <div class="small mb-3">
+                <div><span class="text-success fw-bold">●</span> Ricetta verificata: non può essere modificata né eliminata.</div>
+                <div><span class="text-warning fw-bold">●</span> Ricetta non verificata: può essere modificata o eliminata.</div>
+            </div>
+        {% endif %}
+        {% if results %}
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle bg-white">
+                    <thead>
+                    {% if entity == "libro" %}
+                        <tr><th>Codice ISBN</th><th>Titolo</th><th>Anno</th><th>N. pagine</th><th>N. ricette</th></tr>
+                    {% elif entity == "ricetta" %}
+                        <tr><th>Numero</th><th>Nome</th><th>Tipo</th><th>Regione</th><th>N. pubblicazioni</th><th>Stato</th></tr>
+                    {% else %}
+                        <tr><th>Codice</th><th>Nome</th><th>N. ricette</th></tr>
+                    {% endif %}
+                    </thead>
+                    <tbody>
+                    {% for item in results %}
+                        {% if entity == "libro" %}
+                            <tr tabindex="0" data-url="{% url 'detail' 'libro' item.pk %}" onclick="window.location=this.dataset.url" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.location=this.dataset.url}">
+                                <td>{{ item.isbn }}</td><td>{{ item.title }}</td><td>{{ item.year|default_if_none:"" }}</td><td class="text-end">{{ item.page_count }}</td><td class="text-end">{{ item.recipe_count }}</td>
+                            </tr>
+                        {% elif entity == "ricetta" %}
+                            <tr tabindex="0" data-url="{% url 'detail' 'ricetta' item.pk %}" onclick="window.location=this.dataset.url" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.location=this.dataset.url}">
+                                <td>{{ item.number }}</td><td>{% if item.verified %}<span class="text-success" title="Verificata">●</span>{% else %}<span class="text-warning" title="Non verificata">●</span>{% endif %} {{ item.title }}</td><td>{{ item.get_type_display }}</td>
+                                <td>{% for region in item.regions.all %}{% if not forloop.first %}, {% endif %}{{ region.name }}{% empty %}—{% endfor %}</td>
+                                <td class="text-end">{{ item.publication_count }}</td><td>{% if item.verified %}Verificata{% else %}Non verificata{% endif %}</td>
+                            </tr>
+                        {% else %}
+                            <tr tabindex="0" data-url="{% url 'detail' 'regione' item.pk %}" onclick="window.location=this.dataset.url" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.location=this.dataset.url}">
+                                <td>{{ item.code }}</td><td>{{ item.name }}</td><td class="text-end">{{ item.recipe_count }}</td>
+                            </tr>
+                        {% endif %}
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="alert alert-light border">Nessun risultato trovato.</div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
