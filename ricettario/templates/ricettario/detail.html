@@ -23,13 +23,19 @@
                     </dl>
                     <h2 class="h6 mt-4">Pubblicazioni</h2>
                     {% for publication in related %}
-                        <div>{{ publication.recipe.title }} (pagina {{ publication.page_number }})</div>
+                        <div>
+                            <a href="{% url 'detail' 'ricetta' publication.recipe.pk %}">{{ publication.recipe.title }}</a>
+                            (pagina {{ publication.page_number }})
+                        </div>
                     {% empty %}<p>Nessuna pubblicazione trovata.</p>{% endfor %}
                 {% elif entity == "ricetta" %}
                     <dl class="row">
                         <dt class="col-sm-5">Numero</dt><dd class="col-sm-7">{{ item.number }}</dd>
                         <dt class="col-sm-5">Tipo</dt><dd class="col-sm-7">{{ item.get_type_display }}</dd>
-                        <dt class="col-sm-5">Regione</dt><dd class="col-sm-7">{% for region in item.regions.all %}{% if not forloop.first %}, {% endif %}{{ region.name }}{% empty %}—{% endfor %}</dd>
+                        <dt class="col-sm-5">Regione</dt>
+                        <dd class="col-sm-7">
+                            {% for region in item.regions.all %}{% if not forloop.first %}, {% endif %}<a href="{% url 'detail' 'regione' region.pk %}">{{ region.name }}</a>{% empty %}—{% endfor %}
+                        </dd>
                         <dt class="col-sm-5">Pubblicazioni</dt><dd class="col-sm-7">{{ item.publications.count }}</dd>
                         <dt class="col-sm-5">Stato</dt><dd class="col-sm-7">{% if item.verified %}Verificata{% else %}Non verificata{% endif %}</dd>
                     </dl>
@@ -39,7 +45,10 @@
                     {% empty %}<p>Nessun ingrediente trovato.</p>{% endfor %}
                     <h2 class="h6 mt-4">Pubblicazioni</h2>
                     {% for publication in item.publications.all %}
-                        <div>{{ publication.book.title }} (pagina {{ publication.page_number }})</div>
+                        <div>
+                            <a href="{% url 'detail' 'libro' publication.book.pk %}">{{ publication.book.title }}</a>
+                            (pagina {{ publication.page_number }})
+                        </div>
                     {% empty %}<p>Nessuna pubblicazione trovata.</p>{% endfor %}
                     {% if not item.verified %}
                         <div class="d-flex gap-2 mt-4">
@@ -56,7 +65,7 @@
                     </dl>
                     <h2 class="h6 mt-4">Ricette regionali</h2>
                     <ul class="mb-0">
-                        {% for recipe in related %}<li>{{ recipe.title }}</li>
+                        {% for recipe in related %}<li><a href="{% url 'detail' 'ricetta' recipe.pk %}">{{ recipe.title }}</a></li>
                         {% empty %}<li>Nessuna ricetta trovata.</li>{% endfor %}
                     </ul>
                 {% endif %}

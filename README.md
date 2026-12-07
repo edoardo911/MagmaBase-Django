@@ -2,6 +2,8 @@
 
 Versione Django e Bootstrap del sito PHP MagmaBase: ricerca di libri, ricette e regioni; dettagli di ingredienti, pubblicazioni e ricette regionali; creazione, modifica ed eliminazione delle ricette non verificate.
 
+Nei dettagli, ricette, libri e regioni collegati sono navigabili con link reciproci.
+
 ## Avvio locale con PostgreSQL
 
 1. Avvia il servizio PostgreSQL.
