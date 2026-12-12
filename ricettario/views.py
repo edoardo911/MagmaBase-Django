@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.db.models import Count, Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -9,6 +10,7 @@ from .models import Book, Recipe, RecipePublication, Region
 
 ENTITIES = {"libro": "Libro", "ricetta": "Ricetta", "regione": "Regione"}
 RECIPE_TYPES = dict(Recipe.Type.choices)
+ROWS_PER_PAGE = 10
 
 
 def index(request):
@@ -32,7 +34,7 @@ def index(request):
         results = Book.objects.annotate(
             page_count=Count("pages", distinct=True),
             recipe_count=Count("publications", distinct=True),
-        )
+        ).order_by("title")
         if filters["isbn"]:
             results = results.filter(isbn__icontains=filters["isbn"])
         if filters["titolo"]:
@@ -46,7 +48,7 @@ def index(request):
     elif entity == "ricetta":
         results = Recipe.objects.annotate(
             publication_count=Count("publications", distinct=True),
-        ).prefetch_related("regions")
+        ).prefetch_related("regions").order_by("number")
         if filters["numero"]:
             if filters["numero"].isdigit():
                 results = results.filter(number=int(filters["numero"]))
@@ -58,7 +60,9 @@ def index(request):
         if filters["tipo"]:
             results = results.filter(type__icontains=filters["tipo"])
     else:
-        results = Region.objects.annotate(recipe_count=Count("recipes", distinct=True))
+        results = Region.objects.annotate(
+            recipe_count=Count("recipes", distinct=True),
+        ).order_by("code")
         if filters["codice"]:
             if filters["codice"].isdigit():
                 results = results.filter(code=int(filters["codice"]))
@@ -68,6 +72,11 @@ def index(request):
         if filters["nome"]:
             results = results.filter(name__icontains=filters["nome"])
 
+    page_obj = Paginator(results, ROWS_PER_PAGE).get_page(request.GET.get("page"))
+
+    filtri = request.GET.copy()
+    filtri.pop("page", None)
+
     return render(
         request,
         "ricettario/index.html",
@@ -75,7 +84,8 @@ def index(request):
             "entity": entity,
             "entity_title": ENTITIES[entity],
             "filters": filters,
-            "results": results,
+            "page_obj": page_obj,
+            "filtri": filtri.urlencode(),
             "filter_error": filter_error,
         },
     )

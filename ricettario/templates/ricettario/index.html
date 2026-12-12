@@ -51,19 +51,39 @@
             </div>
         </section>
     </aside>
-    <section class="col-12 col-lg-9">
+    <section class="col-12 col-lg-9" id="risultati">
         <h1 class="h3">Risultati della ricerca: {{ entity_title }}</h1>
         {% if filter_error %}
             <div class="alert alert-warning">Inserisci un valore numerico valido per il filtro.</div>
         {% endif %}
-        <p class="text-secondary">Seleziona un risultato per visualizzarne i dettagli.</p>
         {% if entity == "ricetta" %}
             <div class="small mb-3">
                 <div><span class="text-success fw-bold">●</span> Ricetta verificata: non può essere modificata né eliminata.</div>
                 <div><span class="text-warning fw-bold">●</span> Ricetta non verificata: può essere modificata o eliminata.</div>
             </div>
         {% endif %}
-        {% if results %}
+        {% if page_obj.paginator.count %}
+            <div class="d-flex justify-content-end align-items-center gap-2 mb-2 small">
+                <span>
+                    <strong>{{ page_obj.start_index }}–{{ page_obj.end_index }}</strong>
+                    di <strong>{{ page_obj.paginator.count }}</strong>
+                </span>
+
+                {% if page_obj.has_previous %}
+                    <a class="btn btn-sm btn-light border rounded-circle" title="Precedenti" aria-label="Pagina precedente"
+                       href="?{{ filtri }}&amp;page={{ page_obj.previous_page_number }}#risultati">&lsaquo;</a>
+                {% else %}
+                    <span class="btn btn-sm btn-light border rounded-circle disabled" aria-hidden="true">&lsaquo;</span>
+                {% endif %}
+
+                {% if page_obj.has_next %}
+                    <a class="btn btn-sm btn-light border rounded-circle" title="Successivi" aria-label="Pagina successiva"
+                       href="?{{ filtri }}&amp;page={{ page_obj.next_page_number }}#risultati">&rsaquo;</a>
+                {% else %}
+                    <span class="btn btn-sm btn-light border rounded-circle disabled" aria-hidden="true">&rsaquo;</span>
+                {% endif %}
+            </div>
+
             <div class="table-responsive">
                 <table class="table table-bordered table-hover align-middle bg-white">
                     <thead>
@@ -76,20 +96,32 @@
                     {% endif %}
                     </thead>
                     <tbody>
-                    {% for item in results %}
+                    {% for item in page_obj %}
                         {% if entity == "libro" %}
-                            <tr tabindex="0" data-url="{% url 'detail' 'libro' item.pk %}" onclick="window.location=this.dataset.url" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.location=this.dataset.url}">
-                                <td>{{ item.isbn }}</td><td>{{ item.title }}</td><td>{{ item.year|default_if_none:"" }}</td><td class="text-end">{{ item.page_count }}</td><td class="text-end">{{ item.recipe_count }}</td>
+                            {% url 'detail' 'libro' item.pk as url %}
+                            <tr>
+                                <td><a class="cell-link" href="{{ url }}">{{ item.isbn }}</a></td>
+                                <td><a class="cell-link" href="{{ url }}" tabindex="-1">{{ item.title }}</a></td>
+                                <td><a class="cell-link" href="{{ url }}" tabindex="-1">{{ item.year|default_if_none:"" }}</a></td>
+                                <td class="text-end"><a class="cell-link" href="{{ url }}" tabindex="-1">{{ item.page_count }}</a></td>
+                                <td class="text-end"><a class="cell-link" href="{{ url }}" tabindex="-1">{{ item.recipe_count }}</a></td>
                             </tr>
                         {% elif entity == "ricetta" %}
-                            <tr tabindex="0" data-url="{% url 'detail' 'ricetta' item.pk %}" onclick="window.location=this.dataset.url" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.location=this.dataset.url}">
-                                <td>{{ item.number }}</td><td>{% if item.verified %}<span class="text-success" title="Verificata">●</span>{% else %}<span class="text-warning" title="Non verificata">●</span>{% endif %} {{ item.title }}</td><td>{{ item.get_type_display }}</td>
-                                <td>{% for region in item.regions.all %}{% if not forloop.first %}, {% endif %}{{ region.name }}{% empty %}—{% endfor %}</td>
-                                <td class="text-end">{{ item.publication_count }}</td><td>{% if item.verified %}Verificata{% else %}Non verificata{% endif %}</td>
+                            {% url 'detail' 'ricetta' item.pk as url %}
+                            <tr>
+                                <td><a class="cell-link" href="{{ url }}">{{ item.number }}</a></td>
+                                <td><a class="cell-link" href="{{ url }}" tabindex="-1">{% if item.verified %}<span class="text-success" title="Verificata">●</span>{% else %}<span class="text-warning" title="Non verificata">●</span>{% endif %} {{ item.title }}</a></td>
+                                <td><a class="cell-link" href="{{ url }}" tabindex="-1">{{ item.get_type_display }}</a></td>
+                                <td><a class="cell-link" href="{{ url }}" tabindex="-1">{% for region in item.regions.all %}{% if not forloop.first %}, {% endif %}{{ region.name }}{% empty %}—{% endfor %}</a></td>
+                                <td class="text-end"><a class="cell-link" href="{{ url }}" tabindex="-1">{{ item.publication_count }}</a></td>
+                                <td><a class="cell-link" href="{{ url }}" tabindex="-1">{% if item.verified %}Verificata{% else %}Non verificata{% endif %}</a></td>
                             </tr>
                         {% else %}
-                            <tr tabindex="0" data-url="{% url 'detail' 'regione' item.pk %}" onclick="window.location=this.dataset.url" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.location=this.dataset.url}">
-                                <td>{{ item.code }}</td><td>{{ item.name }}</td><td class="text-end">{{ item.recipe_count }}</td>
+                            {% url 'detail' 'regione' item.pk as url %}
+                            <tr>
+                                <td><a class="cell-link" href="{{ url }}">{{ item.code }}</a></td>
+                                <td><a class="cell-link" href="{{ url }}" tabindex="-1">{{ item.name }}</a></td>
+                                <td class="text-end"><a class="cell-link" href="{{ url }}" tabindex="-1">{{ item.recipe_count }}</a></td>
                             </tr>
                         {% endif %}
                     {% endfor %}
