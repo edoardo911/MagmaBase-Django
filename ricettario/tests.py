@@ -35,9 +35,11 @@ class RicettarioViewsTests(TestCase):
         response = self.client.get(reverse("index"), {"entity": "ricetta", "nome": "forno"})
         self.assertContains(response, "Pasta al forno")
         self.assertContains(response, "Lombardia")
+        self.assertNotContains(response, "<th>Numero</th>")
 
         response = self.client.get(reverse("index"), {"entity": "regione", "nome": "Lomb"})
         self.assertContains(response, "Lombardia")
+        self.assertNotContains(response, "<th>Codice</th>")
 
     def test_recipe_detail_includes_ingredients_and_publications(self):
         response = self.client.get(reverse("detail", args=["ricetta", self.recipe.pk]))
@@ -52,6 +54,7 @@ class RicettarioViewsTests(TestCase):
             response,
             f'href="{reverse("detail", args=["libro", self.book.pk])}">Cucina regionale</a>',
         )
+        self.assertNotContains(response, "Numero</dt>")
 
     def test_book_and_region_details_show_related_recipes(self):
         response = self.client.get(reverse("detail", args=["libro", self.book.pk]))
@@ -65,6 +68,7 @@ class RicettarioViewsTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Pasta al forno")
         self.assertContains(response, f'href="{recipe_url}">Pasta al forno</a>')
+        self.assertNotContains(response, "Codice</dt>")
 
     def test_unverified_recipes_can_be_created_edited_and_deleted(self):
         response = self.client.post(

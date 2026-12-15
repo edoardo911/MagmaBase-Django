@@ -90,9 +90,9 @@
                     {% if entity == "libro" %}
                         <tr><th>Codice ISBN</th><th>Titolo</th><th>Anno</th><th>N. pagine</th><th>N. ricette</th></tr>
                     {% elif entity == "ricetta" %}
-                        <tr><th>Numero</th><th>Nome</th><th>Tipo</th><th>Regione</th><th>N. pubblicazioni</th><th>Stato</th></tr>
+                        <tr><th>Nome</th><th>Tipo</th><th>Regione</th><th>N. pubblicazioni</th><th>Stato</th></tr>
                     {% else %}
-                        <tr><th>Codice</th><th>Nome</th><th>N. ricette</th></tr>
+                        <tr><th>Nome</th><th>N. ricette</th></tr>
                     {% endif %}
                     </thead>
                     <tbody>
@@ -109,8 +109,7 @@
                         {% elif entity == "ricetta" %}
                             {% url 'detail' 'ricetta' item.pk as url %}
                             <tr>
-                                <td><a class="cell-link" href="{{ url }}">{{ item.number }}</a></td>
-                                <td><a class="cell-link" href="{{ url }}" tabindex="-1">{% if item.verified %}<span class="text-success" title="Verificata">●</span>{% else %}<span class="text-warning" title="Non verificata">●</span>{% endif %} {{ item.title }}</a></td>
+                                <td><a class="cell-link" href="{{ url }}">{% if item.verified %}<span class="text-success" title="Verificata">●</span>{% else %}<span class="text-warning" title="Non verificata">●</span>{% endif %} {{ item.title }}</a></td>
                                 <td><a class="cell-link" href="{{ url }}" tabindex="-1">{{ item.get_type_display }}</a></td>
                                 <td><a class="cell-link" href="{{ url }}" tabindex="-1">{% for region in item.regions.all %}{% if not forloop.first %}, {% endif %}{{ region.name }}{% empty %}—{% endfor %}</a></td>
                                 <td class="text-end"><a class="cell-link" href="{{ url }}" tabindex="-1">{{ item.publication_count }}</a></td>
@@ -119,8 +118,7 @@
                         {% else %}
                             {% url 'detail' 'regione' item.pk as url %}
                             <tr>
-                                <td><a class="cell-link" href="{{ url }}">{{ item.code }}</a></td>
-                                <td><a class="cell-link" href="{{ url }}" tabindex="-1">{{ item.name }}</a></td>
+                                <td><a class="cell-link" href="{{ url }}">{{ item.name }}</a></td>
                                 <td class="text-end"><a class="cell-link" href="{{ url }}" tabindex="-1">{{ item.recipe_count }}</a></td>
                             </tr>
                         {% endif %}

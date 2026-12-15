@@ -30,7 +30,6 @@
                     {% empty %}<p>Nessuna pubblicazione trovata.</p>{% endfor %}
                 {% elif entity == "ricetta" %}
                     <dl class="row">
-                        <dt class="col-sm-5">Numero</dt><dd class="col-sm-7">{{ item.number }}</dd>
                         <dt class="col-sm-5">Tipo</dt><dd class="col-sm-7">{{ item.get_type_display }}</dd>
                         <dt class="col-sm-5">Regione</dt>
                         <dd class="col-sm-7">
@@ -60,9 +59,6 @@
                         </div>
                     {% endif %}
                 {% else %}
-                    <dl class="row">
-                        <dt class="col-sm-5">Codice</dt><dd class="col-sm-7">{{ item.code }}</dd>
-                    </dl>
                     <h2 class="h6 mt-4">Ricette regionali</h2>
                     <ul class="mb-0">
                         {% for recipe in related %}<li><a href="{% url 'detail' 'ricetta' recipe.pk %}">{{ recipe.title }}</a></li>
