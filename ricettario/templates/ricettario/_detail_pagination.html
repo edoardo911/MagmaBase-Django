@@ -1,0 +1,19 @@
+<nav class="d-flex justify-content-between align-items-center gap-2 mb-3 small" aria-label="Paginazione dettagli">
+    <span>
+        {{ table.page_obj.start_index }}–{{ table.page_obj.end_index }}
+        di {{ table.page_obj.paginator.count }}
+        (pagina {{ table.page_obj.number }} di {{ table.page_obj.paginator.num_pages }})
+    </span>
+    <div class="d-flex gap-2">
+        {% if table.page_obj.has_previous %}
+            <a class="btn btn-sm btn-light border" href="{{ table.previous_url }}" aria-label="Pagina precedente">Precedente</a>
+        {% else %}
+            <span class="btn btn-sm btn-light border disabled" aria-hidden="true">Precedente</span>
+        {% endif %}
+        {% if table.page_obj.has_next %}
+            <a class="btn btn-sm btn-light border" href="{{ table.next_url }}" aria-label="Pagina successiva">Successiva</a>
+        {% else %}
+            <span class="btn btn-sm btn-light border disabled" aria-hidden="true">Successiva</span>
+        {% endif %}
+    </div>
+</nav>

@@ -20,8 +20,36 @@
                             <input class="form-control" id="titolo" name="titolo" value="{{ filters.titolo }}">
                         </div>
                         <div class="mb-3">
-                            <label class="form-label" for="anno">Anno</label>
-                            <input class="form-control" id="anno" name="anno" inputmode="numeric" value="{{ filters.anno }}">
+                            <label class="form-label" for="anno_da">Anno da</label>
+                            <input class="form-control" id="anno_da" name="anno_da" inputmode="numeric" value="{{ filters.anno_da }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="anno_a">Anno a</label>
+                            <input class="form-control" id="anno_a" name="anno_a" inputmode="numeric" value="{{ filters.anno_a }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="ricetta">Ricetta</label>
+                            <input class="form-control" id="ricetta" name="ricetta" value="{{ filters.ricetta }}">
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="form-label" for="pagine_min">Pagine da</label>
+                                <input class="form-control" id="pagine_min" name="pagine_min" inputmode="numeric" value="{{ filters.pagine_min }}">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label" for="pagine_max">Pagine a</label>
+                                <input class="form-control" id="pagine_max" name="pagine_max" inputmode="numeric" value="{{ filters.pagine_max }}">
+                            </div>
+                        </div>
+                        <div class="row g-2 mt-1">
+                            <div class="col-6">
+                                <label class="form-label" for="ricette_min">Ricette da</label>
+                                <input class="form-control" id="ricette_min" name="ricette_min" inputmode="numeric" value="{{ filters.ricette_min }}">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label" for="ricette_max">Ricette a</label>
+                                <input class="form-control" id="ricette_max" name="ricette_max" inputmode="numeric" value="{{ filters.ricette_max }}">
+                            </div>
                         </div>
                     {% elif entity == "ricetta" %}
                         <div class="mb-3">
@@ -54,7 +82,7 @@
     <section class="col-12 col-lg-9" id="risultati">
         <h1 class="h3">Risultati della ricerca: {{ entity_title }}</h1>
         {% if filter_error %}
-            <div class="alert alert-warning">Inserisci un valore numerico valido per il filtro.</div>
+            <div class="alert alert-warning">Controlla i valori numerici: devono essere validi e il minimo non può superare il massimo.</div>
         {% endif %}
         {% if entity == "ricetta" %}
             <div class="small mb-3">
@@ -88,11 +116,26 @@
                 <table class="table table-bordered table-hover align-middle bg-white">
                     <thead>
                     {% if entity == "libro" %}
-                        <tr><th>Codice ISBN</th><th>Titolo</th><th>Anno</th><th>N. pagine</th><th>N. ricette</th></tr>
+                        <tr>
+                            <th><a class="table-sort-link" href="?{{ sort_urls.isbn }}#risultati">Codice ISBN{% if sort_field == "isbn" %}{% if sort_order == "asc" %} ↑{% else %} ↓{% endif %}{% endif %}</a></th>
+                            <th><a class="table-sort-link" href="?{{ sort_urls.title }}#risultati">Titolo{% if sort_field == "title" %}{% if sort_order == "asc" %} ↑{% else %} ↓{% endif %}{% endif %}</a></th>
+                            <th><a class="table-sort-link" href="?{{ sort_urls.year }}#risultati">Anno{% if sort_field == "year" %}{% if sort_order == "asc" %} ↑{% else %} ↓{% endif %}{% endif %}</a></th>
+                            <th><a class="table-sort-link" href="?{{ sort_urls.page_count }}#risultati">N. pagine{% if sort_field == "page_count" %}{% if sort_order == "asc" %} ↑{% else %} ↓{% endif %}{% endif %}</a></th>
+                            <th><a class="table-sort-link" href="?{{ sort_urls.recipe_count }}#risultati">N. ricette{% if sort_field == "recipe_count" %}{% if sort_order == "asc" %} ↑{% else %} ↓{% endif %}{% endif %}</a></th>
+                        </tr>
                     {% elif entity == "ricetta" %}
-                        <tr><th>Nome</th><th>Tipo</th><th>Regione</th><th>N. pubblicazioni</th><th>Stato</th></tr>
+                        <tr>
+                            <th><a class="table-sort-link" href="?{{ sort_urls.title }}#risultati">Nome{% if sort_field == "title" %}{% if sort_order == "asc" %} ↑{% else %} ↓{% endif %}{% endif %}</a></th>
+                            <th><a class="table-sort-link" href="?{{ sort_urls.type }}#risultati">Tipo{% if sort_field == "type" %}{% if sort_order == "asc" %} ↑{% else %} ↓{% endif %}{% endif %}</a></th>
+                            <th><a class="table-sort-link" href="?{{ sort_urls.regions }}#risultati">Regione{% if sort_field == "regions" %}{% if sort_order == "asc" %} ↑{% else %} ↓{% endif %}{% endif %}</a></th>
+                            <th><a class="table-sort-link" href="?{{ sort_urls.publication_count }}#risultati">N. pubblicazioni{% if sort_field == "publication_count" %}{% if sort_order == "asc" %} ↑{% else %} ↓{% endif %}{% endif %}</a></th>
+                            <th><a class="table-sort-link" href="?{{ sort_urls.verified }}#risultati">Stato{% if sort_field == "verified" %}{% if sort_order == "asc" %} ↑{% else %} ↓{% endif %}{% endif %}</a></th>
+                        </tr>
                     {% else %}
-                        <tr><th>Nome</th><th>N. ricette</th></tr>
+                        <tr>
+                            <th><a class="table-sort-link" href="?{{ sort_urls.name }}#risultati">Nome{% if sort_field == "name" %}{% if sort_order == "asc" %} ↑{% else %} ↓{% endif %}{% endif %}</a></th>
+                            <th><a class="table-sort-link" href="?{{ sort_urls.recipe_count }}#risultati">N. ricette{% if sort_field == "recipe_count" %}{% if sort_order == "asc" %} ↑{% else %} ↓{% endif %}{% endif %}</a></th>
+                        </tr>
                     {% endif %}
                     </thead>
                     <tbody>

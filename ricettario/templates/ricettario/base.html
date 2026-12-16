@@ -16,6 +16,8 @@
         .btn-rose { --bs-btn-color: #fff; --bs-btn-bg: var(--rose-dark); --bs-btn-border-color: var(--rose-dark); --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #68434a; --bs-btn-hover-border-color: #68434a; }
         .card, .table { --bs-table-color: var(--rose-dark); }
         .table thead th { background: var(--rose-dark); color: white; white-space: nowrap; }
+        .table-sort-link { display: block; color: inherit; text-decoration: none; }
+        .table-sort-link:hover { color: white; text-decoration: underline; }
         .table tbody tr { cursor: pointer; }
         .table tbody tr:hover > * { background: #ffe0e5; }
         .site-footer { margin-top: auto; border-top: 1px solid var(--rose-dark); }
@@ -30,9 +32,9 @@
     </header>
     <nav class="site-nav">
         <div class="container d-flex flex-wrap align-items-center gap-2 py-2">
-            <a class="nav-link px-3 {% if entity == 'libro' %}active{% endif %}" href="{% url 'index' %}?entity=libro">Libro</a>
-            <a class="nav-link px-3 {% if entity == 'ricetta' %}active{% endif %}" href="{% url 'index' %}?entity=ricetta">Ricetta</a>
-            <a class="nav-link px-3 {% if entity == 'regione' %}active{% endif %}" href="{% url 'index' %}?entity=regione">Regione</a>
+            <a class="nav-link px-3 {% if entity == 'libro' %}active{% endif %}" href="{% url 'index' %}?entity=libro">Libri</a>
+            <a class="nav-link px-3 {% if entity == 'ricetta' %}active{% endif %}" href="{% url 'index' %}?entity=ricetta">Ricette</a>
+            <a class="nav-link px-3 {% if entity == 'regione' %}active{% endif %}" href="{% url 'index' %}?entity=regione">Regioni</a>
             <a class="btn btn-rose ms-md-auto" href="{% url 'recipe_create' %}">Crea ricetta <span aria-hidden="true">+</span></a>
         </div>
     </nav>

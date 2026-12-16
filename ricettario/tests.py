@@ -1,3 +1,5 @@
+from urllib.parse import parse_qs
+
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase, TransactionTestCase
@@ -29,17 +31,153 @@ class RicettarioViewsTests(TestCase):
     def test_search_pages_filter_and_show_related_counts(self):
         response = self.client.get(reverse("index"), {"entity": "libro", "titolo": "regionale"})
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Libri")
+        self.assertContains(response, "Risultati della ricerca: Libri")
         self.assertContains(response, "Cucina regionale")
         self.assertContains(response, "12")
 
         response = self.client.get(reverse("index"), {"entity": "ricetta", "nome": "forno"})
         self.assertContains(response, "Pasta al forno")
+        self.assertContains(response, "Ricette")
+        self.assertContains(response, "Risultati della ricerca: Ricette")
         self.assertContains(response, "Lombardia")
         self.assertNotContains(response, "<th>Numero</th>")
 
         response = self.client.get(reverse("index"), {"entity": "regione", "nome": "Lomb"})
         self.assertContains(response, "Lombardia")
+        self.assertContains(response, "Regioni")
+        self.assertContains(response, "Risultati della ricerca: Regioni")
         self.assertNotContains(response, "<th>Codice</th>")
+
+    def test_book_search_filters_by_recipe_year_and_count_ranges(self):
+        Page.objects.create(book=self.book, number=1)
+
+        older_book = Book.objects.create(
+            isbn="isbn-old", title="Ricettario storico", year=2000
+        )
+        Page.objects.bulk_create(
+            [Page(book=older_book, number=number) for number in (1, 2)]
+        )
+        RecipePublication.objects.create(
+            recipe=self.verified_recipe, book=older_book, page_number=3
+        )
+
+        future_book = Book.objects.create(
+            isbn="isbn-future", title="Ricettario futuro", year=2021
+        )
+        Page.objects.bulk_create(
+            [Page(book=future_book, number=number) for number in (1, 2, 3)]
+        )
+        Book.objects.create(isbn="isbn-empty", title="Ricettario vuoto", year=1999)
+
+        response = self.client.get(
+            reverse("index"),
+            {"entity": "libro", "ricetta": "Torta verificata"},
+        )
+        self.assertEqual(
+            [book.title for book in response.context["page_obj"].object_list],
+            ["Ricettario storico"],
+        )
+
+        response = self.client.get(
+            reverse("index"),
+            {"entity": "libro", "anno_da": "2000", "anno_a": "2020"},
+        )
+        self.assertEqual(
+            {book.title for book in response.context["page_obj"].object_list},
+            {"Cucina regionale", "Ricettario storico"},
+        )
+
+        response = self.client.get(
+            reverse("index"),
+            {"entity": "libro", "pagine_min": "2", "pagine_max": "3"},
+        )
+        self.assertEqual(
+            {book.title for book in response.context["page_obj"].object_list},
+            {"Ricettario storico", "Ricettario futuro"},
+        )
+
+        response = self.client.get(
+            reverse("index"),
+            {"entity": "libro", "ricette_min": "1", "ricette_max": "1"},
+        )
+        self.assertEqual(
+            {book.title for book in response.context["page_obj"].object_list},
+            {"Cucina regionale", "Ricettario storico"},
+        )
+
+        response = self.client.get(
+            reverse("index"),
+            {
+                "entity": "libro",
+                "anno_da": "2020",
+                "anno_a": "2000",
+            },
+        )
+        self.assertTrue(response.context["filter_error"])
+        self.assertFalse(response.context["page_obj"].object_list)
+
+        response = self.client.get(
+            reverse("index"),
+            {"entity": "libro", "pagine_min": "molte"},
+        )
+        self.assertTrue(response.context["filter_error"])
+        self.assertFalse(response.context["page_obj"].object_list)
+
+    def test_sorting_cycles_ascending_descending_and_default(self):
+        Recipe.objects.create(title="Agnolotti", type=Recipe.Type.PRIMO)
+        params = {"entity": "ricetta", "nome": "a", "page": 2}
+
+        response = self.client.get(reverse("index"), params)
+        sort_link = parse_qs(response.context["sort_urls"]["title"])
+        self.assertEqual(sort_link["sort"], ["title"])
+        self.assertEqual(sort_link["order"], ["asc"])
+        self.assertNotIn("page", sort_link)
+        self.assertEqual(sort_link["nome"], ["a"])
+
+        params.pop("page")
+        params.update(sort="title", order="asc")
+        response = self.client.get(reverse("index"), params)
+        self.assertEqual(
+            [item.title for item in response.context["page_obj"].object_list],
+            ["Agnolotti", "Pasta al forno", "Torta verificata"],
+        )
+        self.assertEqual(
+            parse_qs(response.context["sort_urls"]["title"])["order"], ["desc"]
+        )
+
+        params["order"] = "desc"
+        response = self.client.get(reverse("index"), params)
+        self.assertEqual(
+            [item.title for item in response.context["page_obj"].object_list],
+            ["Torta verificata", "Pasta al forno", "Agnolotti"],
+        )
+        reset_link = parse_qs(response.context["sort_urls"]["title"])
+        self.assertNotIn("sort", reset_link)
+        self.assertNotIn("order", reset_link)
+
+        params.pop("sort")
+        params.pop("order")
+        response = self.client.get(reverse("index"), params)
+        self.assertEqual(
+            [item.title for item in response.context["page_obj"].object_list],
+            ["Pasta al forno", "Torta verificata", "Agnolotti"],
+        )
+
+    def test_sorting_is_available_for_each_table_column(self):
+        columns = {
+            "libro": ["isbn", "title", "year", "page_count", "recipe_count"],
+            "ricetta": ["title", "type", "regions", "publication_count", "verified"],
+            "regione": ["name", "recipe_count"],
+        }
+        for entity, sort_fields in columns.items():
+            for sort_field in sort_fields:
+                with self.subTest(entity=entity, sort_field=sort_field):
+                    response = self.client.get(
+                        reverse("index"),
+                        {"entity": entity, "sort": sort_field, "order": "asc"},
+                    )
+                    self.assertEqual(response.status_code, 200)
 
     def test_recipe_detail_includes_ingredients_and_publications(self):
         response = self.client.get(reverse("detail", args=["ricetta", self.recipe.pk]))
@@ -60,7 +198,7 @@ class RicettarioViewsTests(TestCase):
         response = self.client.get(reverse("detail", args=["libro", self.book.pk]))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Pasta al forno")
-        self.assertContains(response, "pagina 12")
+        self.assertContains(response, "<td>12</td>")
         recipe_url = reverse("detail", args=["ricetta", self.recipe.pk])
         self.assertContains(response, f'href="{recipe_url}">Pasta al forno</a>')
 
@@ -69,6 +207,81 @@ class RicettarioViewsTests(TestCase):
         self.assertContains(response, "Pasta al forno")
         self.assertContains(response, f'href="{recipe_url}">Pasta al forno</a>')
         self.assertNotContains(response, "Codice</dt>")
+
+    def test_detail_tables_are_paginated_in_pages_of_ten_or_fifteen(self):
+        for index in range(20):
+            Ingredient.objects.create(
+                recipe=self.recipe,
+                name=f"Ingrediente {index:02}",
+                quantity=f"{index + 1} g",
+            )
+            extra_book = Book.objects.create(
+                isbn=f"extra-{index:03}",
+                title=f"Libro extra {index:02}",
+            )
+            RecipePublication.objects.create(
+                recipe=self.recipe, book=extra_book, page_number=index + 1
+            )
+            regional_recipe = Recipe.objects.create(
+                title=f"Ricetta regionale {index:02}",
+                type=Recipe.Type.PRIMO,
+            )
+            RecipePublication.objects.create(
+                recipe=regional_recipe,
+                book=self.book,
+                page_number=index + 100,
+            )
+            RecipeRegion.objects.create(recipe=regional_recipe, region=self.region)
+
+        recipe_url = reverse("detail", args=["ricetta", self.recipe.pk])
+        response = self.client.get(recipe_url)
+        ingredients = response.context["ingredients_table"]["page_obj"]
+        publications = response.context["publications_table"]["page_obj"]
+        self.assertEqual(ingredients.paginator.count, 21)
+        self.assertEqual(len(ingredients.object_list), 15)
+        self.assertEqual(publications.paginator.count, 21)
+        self.assertEqual(len(publications.object_list), 15)
+
+        response = self.client.get(
+            recipe_url,
+            {"ingredients_page": 2, "recipe_publications_page": 2},
+        )
+        self.assertEqual(response.context["ingredients_table"]["page_obj"].number, 2)
+        self.assertEqual(response.context["publications_table"]["page_obj"].number, 2)
+        self.assertEqual(
+            len(response.context["ingredients_table"]["page_obj"].object_list), 6
+        )
+        self.assertEqual(
+            len(response.context["publications_table"]["page_obj"].object_list), 6
+        )
+
+        response = self.client.get(
+            recipe_url,
+            {"ingredients_sort": "name", "ingredients_order": "asc"},
+        )
+        ingredient_names = [
+            ingredient.name
+            for ingredient in response.context["ingredients_table"]["page_obj"]
+        ]
+        self.assertEqual(ingredient_names[0], "Ingrediente 00")
+        sort_link = parse_qs(
+            response.context["ingredients_table"]["sort_urls"]["name"]
+        )
+        self.assertEqual(sort_link["ingredients_order"], ["desc"])
+
+        response = self.client.get(
+            reverse("detail", args=["libro", self.book.pk])
+        )
+        book_publications = response.context["publications_table"]["page_obj"]
+        self.assertEqual(book_publications.paginator.count, 21)
+        self.assertEqual(len(book_publications.object_list), 10)
+
+        response = self.client.get(
+            reverse("detail", args=["regione", self.region.pk])
+        )
+        regional_recipes = response.context["recipes_table"]["page_obj"]
+        self.assertEqual(regional_recipes.paginator.count, 21)
+        self.assertEqual(len(regional_recipes.object_list), 10)
 
     def test_unverified_recipes_can_be_created_edited_and_deleted(self):
         response = self.client.post(

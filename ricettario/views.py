@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import Count, Prefetch
+from django.db.models import Count, Min
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -8,9 +8,84 @@ from .forms import RecipeForm
 from .models import Book, Recipe, RecipePublication, Region
 
 
-ENTITIES = {"libro": "Libro", "ricetta": "Ricetta", "regione": "Regione"}
+ENTITIES = {"libro": "Libri", "ricetta": "Ricette", "regione": "Regioni"}
 RECIPE_TYPES = dict(Recipe.Type.choices)
 ROWS_PER_PAGE = 10
+DETAIL_ROWS_PER_PAGE = 10
+RECIPE_DETAIL_ROWS_PER_PAGE = 15
+SORT_COLUMNS = {
+    "libro": {
+        "isbn": "isbn",
+        "title": "title",
+        "year": "year",
+        "page_count": "page_count",
+        "recipe_count": "recipe_count",
+    },
+    "ricetta": {
+        "title": "title",
+        "type": "type",
+        "regions": "first_region",
+        "publication_count": "publication_count",
+        "verified": "verified",
+    },
+    "regione": {"name": "name", "recipe_count": "recipe_count"},
+}
+
+
+def _detail_table_context(
+    request, queryset, prefix, sort_fields, page_size=DETAIL_ROWS_PER_PAGE
+):
+    sort_param = f"{prefix}_sort"
+    order_param = f"{prefix}_order"
+    page_param = f"{prefix}_page"
+    sort_field = request.GET.get(sort_param, "")
+    sort_order = request.GET.get(order_param, "")
+    if sort_field not in sort_fields or sort_order not in {"asc", "desc"}:
+        sort_field = ""
+        sort_order = ""
+
+    if sort_field:
+        direction = "-" if sort_order == "desc" else ""
+        ordering = sort_fields[sort_field]
+        queryset = queryset.order_by(f"{direction}{ordering}", f"{direction}pk")
+
+    page_obj = Paginator(queryset, page_size).get_page(request.GET.get(page_param))
+
+    sort_urls = {}
+    for column in sort_fields:
+        params = request.GET.copy()
+        params.pop(page_param, None)
+        params.pop(sort_param, None)
+        params.pop(order_param, None)
+
+        if column == sort_field and sort_order == "asc":
+            params[sort_param] = column
+            params[order_param] = "desc"
+        elif column != sort_field or sort_order != "desc":
+            params[sort_param] = column
+            params[order_param] = "asc"
+
+        sort_urls[column] = params.urlencode()
+
+    def page_url(page_number):
+        params = request.GET.copy()
+        params[page_param] = str(page_number)
+        return f"?{params.urlencode()}#{prefix}"
+
+    return {
+        "page_obj": page_obj,
+        "sort_urls": sort_urls,
+        "sort_field": sort_field,
+        "sort_order": sort_order,
+        "previous_url": (
+            page_url(page_obj.previous_page_number())
+            if page_obj.has_previous()
+            else ""
+        ),
+        "next_url": (
+            page_url(page_obj.next_page_number()) if page_obj.has_next() else ""
+        ),
+    }
 
 
 def index(request):
@@ -22,6 +97,13 @@ def index(request):
         "isbn": request.GET.get("isbn", "").strip(),
         "titolo": request.GET.get("titolo", "").strip(),
         "anno": request.GET.get("anno", "").strip(),
+        "anno_da": request.GET.get("anno_da", "").strip(),
+        "anno_a": request.GET.get("anno_a", "").strip(),
+        "pagine_min": request.GET.get("pagine_min", "").strip(),
+        "pagine_max": request.GET.get("pagine_max", "").strip(),
+        "ricette_min": request.GET.get("ricette_min", "").strip(),
+        "ricette_max": request.GET.get("ricette_max", "").strip(),
+        "ricetta": request.GET.get("ricetta", "").strip(),
         "numero": request.GET.get("numero", "").strip(),
         "nome": request.GET.get("nome", "").strip(),
         "tipo": request.GET.get("tipo", "").strip(),
@@ -29,6 +111,11 @@ def index(request):
     }
     results = []
     filter_error = False
+    sort_key = request.GET.get("sort", "")
+    sort_order = request.GET.get("order", "")
+    if sort_key not in SORT_COLUMNS[entity] or sort_order not in {"asc", "desc"}:
+        sort_key = ""
+        sort_order = ""
 
     if entity == "libro":
         results = Book.objects.annotate(
@@ -39,15 +126,65 @@ def index(request):
             results = results.filter(isbn__icontains=filters["isbn"])
         if filters["titolo"]:
             results = results.filter(title__icontains=filters["titolo"])
-        if filters["anno"]:
-            if filters["anno"].isdigit():
-                results = results.filter(year=int(filters["anno"]))
-            else:
-                results = results.none()
+        if filters["ricetta"]:
+            results = results.filter(
+                publications__recipe__title__icontains=filters["ricetta"]
+            ).distinct()
+
+        number_filters = (
+            "anno",
+            "anno_da",
+            "anno_a",
+            "pagine_min",
+            "pagine_max",
+            "ricette_min",
+            "ricette_max",
+        )
+        parsed_numbers = {}
+        for field in number_filters:
+            value = filters[field]
+            if value and not value.isdigit():
                 filter_error = True
+            elif value:
+                parsed_numbers[field] = int(value)
+
+        for lower, upper in (
+            ("anno_da", "anno_a"),
+            ("pagine_min", "pagine_max"),
+            ("ricette_min", "ricette_max"),
+        ):
+            if (
+                lower in parsed_numbers
+                and upper in parsed_numbers
+                and parsed_numbers[lower] > parsed_numbers[upper]
+            ):
+                filter_error = True
+
+        if filter_error:
+            results = results.none()
+        else:
+            if "anno" in parsed_numbers:
+                results = results.filter(year=parsed_numbers["anno"])
+            if "anno_da" in parsed_numbers:
+                results = results.filter(year__gte=parsed_numbers["anno_da"])
+            if "anno_a" in parsed_numbers:
+                results = results.filter(year__lte=parsed_numbers["anno_a"])
+            if "pagine_min" in parsed_numbers:
+                results = results.filter(page_count__gte=parsed_numbers["pagine_min"])
+            if "pagine_max" in parsed_numbers:
+                results = results.filter(page_count__lte=parsed_numbers["pagine_max"])
+            if "ricette_min" in parsed_numbers:
+                results = results.filter(
+                    recipe_count__gte=parsed_numbers["ricette_min"]
+                )
+            if "ricette_max" in parsed_numbers:
+                results = results.filter(
+                    recipe_count__lte=parsed_numbers["ricette_max"]
+                )
     elif entity == "ricetta":
         results = Recipe.objects.annotate(
             publication_count=Count("publications", distinct=True),
+            first_region=Min("regions__name"),
         ).prefetch_related("regions").order_by("number")
         if filters["numero"]:
             if filters["numero"].isdigit():
@@ -72,6 +209,27 @@ def index(request):
         if filters["nome"]:
             results = results.filter(name__icontains=filters["nome"])
 
+    if sort_key:
+        sort_field = SORT_COLUMNS[entity][sort_key]
+        prefix = "-" if sort_order == "desc" else ""
+        results = results.order_by(f"{prefix}{sort_field}", f"{prefix}pk")
+
+    sort_urls = {}
+    for column in SORT_COLUMNS[entity]:
+        params = request.GET.copy()
+        params.pop("page", None)
+        params.pop("sort", None)
+        params.pop("order", None)
+
+        if column == sort_key and sort_order == "asc":
+            params["sort"] = column
+            params["order"] = "desc"
+        elif column != sort_key or sort_order != "desc":
+            params["sort"] = column
+            params["order"] = "asc"
+
+        sort_urls[column] = params.urlencode()
+
     page_obj = Paginator(results, ROWS_PER_PAGE).get_page(request.GET.get("page"))
 
     filtri = request.GET.copy()
@@ -87,37 +245,50 @@ def index(request):
             "page_obj": page_obj,
             "filtri": filtri.urlencode(),
             "filter_error": filter_error,
+            "sort_urls": sort_urls,
+            "sort_field": sort_key,
+            "sort_order": sort_order,
         },
     )
 
 
 def detail(request, entity, key):
+    detail_tables = {}
     if entity == "libro":
-        item = get_object_or_404(
-            Book.objects.prefetch_related(
-                Prefetch(
-                    "publications",
-                    queryset=RecipePublication.objects.select_related("recipe"),
-                )
-            ),
-            pk=key,
+        item = get_object_or_404(Book, pk=key)
+        detail_tables["publications_table"] = _detail_table_context(
+            request,
+            RecipePublication.objects.filter(book=item).select_related("recipe"),
+            "book_publications",
+            {"recipe": "recipe__title", "page": "page_number"},
         )
-        related = item.publications.all()
     elif entity == "ricetta":
         item = get_object_or_404(
-            Recipe.objects.prefetch_related(
-                "regions",
-                "ingredients",
-                "publications__book",
-            ),
+            Recipe.objects.prefetch_related("regions"),
             pk=key,
         )
-        related = None
-    elif entity == "regione":
-        item = get_object_or_404(
-            Region.objects.prefetch_related("recipes"), pk=key
+        detail_tables["ingredients_table"] = _detail_table_context(
+            request,
+            item.ingredients.all(),
+            "ingredients",
+            {"name": "name", "quantity": "quantity"},
+            page_size=RECIPE_DETAIL_ROWS_PER_PAGE,
         )
-        related = item.recipes.all()
+        detail_tables["publications_table"] = _detail_table_context(
+            request,
+            item.publications.select_related("book"),
+            "recipe_publications",
+            {"book": "book__title", "page": "page_number"},
+            page_size=RECIPE_DETAIL_ROWS_PER_PAGE,
+        )
+    elif entity == "regione":
+        item = get_object_or_404(Region, pk=key)
+        detail_tables["recipes_table"] = _detail_table_context(
+            request,
+            item.recipes.all(),
+            "regional_recipes",
+            {"title": "title", "type": "type"},
+        )
     else:
         return redirect("index")
 
@@ -127,8 +298,8 @@ def detail(request, entity, key):
         {
             "entity": entity,
             "item": item,
-            "related": related,
             "recipe_types": RECIPE_TYPES,
+            **detail_tables,
         },
     )
 

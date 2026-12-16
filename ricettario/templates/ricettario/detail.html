@@ -21,13 +21,28 @@
                         <dt class="col-sm-5">Anno</dt><dd class="col-sm-7">{{ item.year|default_if_none:"—" }}</dd>
                         <dt class="col-sm-5">Numero pagine</dt><dd class="col-sm-7">{{ item.pages.count }}</dd>
                     </dl>
-                    <h2 class="h6 mt-4">Pubblicazioni</h2>
-                    {% for publication in related %}
-                        <div>
-                            <a href="{% url 'detail' 'ricetta' publication.recipe.pk %}">{{ publication.recipe.title }}</a>
-                            (pagina {{ publication.page_number }})
+                    <h2 class="h6 mt-4" id="book_publications">Pubblicazioni</h2>
+                    {% if publications_table.page_obj.paginator.count %}
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered align-middle">
+                                <thead>
+                                    <tr>
+                                        <th><a class="table-sort-link" href="?{{ publications_table.sort_urls.recipe }}#book_publications">Ricetta{% if publications_table.sort_field == "recipe" %}{% if publications_table.sort_order == "asc" %} ↑{% else %} ↓{% endif %}{% endif %}</a></th>
+                                        <th><a class="table-sort-link" href="?{{ publications_table.sort_urls.page }}#book_publications">Pagina{% if publications_table.sort_field == "page" %}{% if publications_table.sort_order == "asc" %} ↑{% else %} ↓{% endif %}{% endif %}</a></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for publication in publications_table.page_obj %}
+                                        <tr>
+                                            <td><a href="{% url 'detail' 'ricetta' publication.recipe.pk %}">{{ publication.recipe.title }}</a></td>
+                                            <td>{{ publication.page_number }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
                         </div>
-                    {% empty %}<p>Nessuna pubblicazione trovata.</p>{% endfor %}
+                        {% include "ricettario/_detail_pagination.html" with table=publications_table %}
+                    {% else %}<p>Nessuna pubblicazione trovata.</p>{% endif %}
                 {% elif entity == "ricetta" %}
                     <dl class="row">
                         <dt class="col-sm-5">Tipo</dt><dd class="col-sm-7">{{ item.get_type_display }}</dd>
@@ -38,17 +53,47 @@
                         <dt class="col-sm-5">Pubblicazioni</dt><dd class="col-sm-7">{{ item.publications.count }}</dd>
                         <dt class="col-sm-5">Stato</dt><dd class="col-sm-7">{% if item.verified %}Verificata{% else %}Non verificata{% endif %}</dd>
                     </dl>
-                    <h2 class="h6 mt-4">Ingredienti</h2>
-                    {% for ingredient in item.ingredients.all %}
-                        <div>{{ ingredient.name }}{% if ingredient.quantity %} — {{ ingredient.quantity }}{% endif %}</div>
-                    {% empty %}<p>Nessun ingrediente trovato.</p>{% endfor %}
-                    <h2 class="h6 mt-4">Pubblicazioni</h2>
-                    {% for publication in item.publications.all %}
-                        <div>
-                            <a href="{% url 'detail' 'libro' publication.book.pk %}">{{ publication.book.title }}</a>
-                            (pagina {{ publication.page_number }})
+                    <h2 class="h6 mt-4" id="ingredients">Ingredienti</h2>
+                    {% if ingredients_table.page_obj.paginator.count %}
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered align-middle">
+                                <thead>
+                                    <tr>
+                                        <th><a class="table-sort-link" href="?{{ ingredients_table.sort_urls.name }}#ingredients">Ingrediente{% if ingredients_table.sort_field == "name" %}{% if ingredients_table.sort_order == "asc" %} ↑{% else %} ↓{% endif %}{% endif %}</a></th>
+                                        <th><a class="table-sort-link" href="?{{ ingredients_table.sort_urls.quantity }}#ingredients">Quantità{% if ingredients_table.sort_field == "quantity" %}{% if ingredients_table.sort_order == "asc" %} ↑{% else %} ↓{% endif %}{% endif %}</a></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for ingredient in ingredients_table.page_obj %}
+                                        <tr><td>{{ ingredient.name }}</td><td>{{ ingredient.quantity|default:"—" }}</td></tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
                         </div>
-                    {% empty %}<p>Nessuna pubblicazione trovata.</p>{% endfor %}
+                        {% include "ricettario/_detail_pagination.html" with table=ingredients_table %}
+                    {% else %}<p>Nessun ingrediente trovato.</p>{% endif %}
+                    <h2 class="h6 mt-4" id="recipe_publications">Pubblicazioni</h2>
+                    {% if publications_table.page_obj.paginator.count %}
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered align-middle">
+                                <thead>
+                                    <tr>
+                                        <th><a class="table-sort-link" href="?{{ publications_table.sort_urls.book }}#recipe_publications">Libro{% if publications_table.sort_field == "book" %}{% if publications_table.sort_order == "asc" %} ↑{% else %} ↓{% endif %}{% endif %}</a></th>
+                                        <th><a class="table-sort-link" href="?{{ publications_table.sort_urls.page }}#recipe_publications">Pagina{% if publications_table.sort_field == "page" %}{% if publications_table.sort_order == "asc" %} ↑{% else %} ↓{% endif %}{% endif %}</a></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for publication in publications_table.page_obj %}
+                                        <tr>
+                                            <td><a href="{% url 'detail' 'libro' publication.book.pk %}">{{ publication.book.title }}</a></td>
+                                            <td>{{ publication.page_number }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% include "ricettario/_detail_pagination.html" with table=publications_table %}
+                    {% else %}<p>Nessuna pubblicazione trovata.</p>{% endif %}
                     {% if not item.verified %}
                         <div class="d-flex gap-2 mt-4">
                             <a class="btn btn-rose" href="{% url 'recipe_edit' item.pk %}">Modifica</a>
@@ -59,11 +104,28 @@
                         </div>
                     {% endif %}
                 {% else %}
-                    <h2 class="h6 mt-4">Ricette regionali</h2>
-                    <ul class="mb-0">
-                        {% for recipe in related %}<li><a href="{% url 'detail' 'ricetta' recipe.pk %}">{{ recipe.title }}</a></li>
-                        {% empty %}<li>Nessuna ricetta trovata.</li>{% endfor %}
-                    </ul>
+                    <h2 class="h6 mt-4" id="regional_recipes">Ricette regionali</h2>
+                    {% if recipes_table.page_obj.paginator.count %}
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered align-middle">
+                                <thead>
+                                    <tr>
+                                        <th><a class="table-sort-link" href="?{{ recipes_table.sort_urls.title }}#regional_recipes">Ricetta{% if recipes_table.sort_field == "title" %}{% if recipes_table.sort_order == "asc" %} ↑{% else %} ↓{% endif %}{% endif %}</a></th>
+                                        <th><a class="table-sort-link" href="?{{ recipes_table.sort_urls.type }}#regional_recipes">Tipo{% if recipes_table.sort_field == "type" %}{% if recipes_table.sort_order == "asc" %} ↑{% else %} ↓{% endif %}{% endif %}</a></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for recipe in recipes_table.page_obj %}
+                                        <tr>
+                                            <td><a href="{% url 'detail' 'ricetta' recipe.pk %}">{{ recipe.title }}</a></td>
+                                            <td>{{ recipe.get_type_display }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% include "ricettario/_detail_pagination.html" with table=recipes_table %}
+                    {% else %}<p>Nessuna ricetta trovata.</p>{% endif %}
                 {% endif %}
             </div>
             <div class="modal-footer">

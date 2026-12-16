@@ -1,6 +1,6 @@
 # Ricettario MagmaBase (Django)
 
-Versione Django e Bootstrap del sito PHP MagmaBase: ricerca di libri, ricette e regioni; dettagli di ingredienti, pubblicazioni e ricette regionali; creazione, modifica ed eliminazione delle ricette non verificate.
+Versione Django e Bootstrap del sito PHP MagmaBase: ricerca di libri, ricette e regioni (con filtri libro per ricetta, intervallo di anni e numero minimo/massimo di pagine e ricette); dettagli correlati in tabelle ordinabili e paginati 15 alla volta per le ricette e 10 per gli altri; creazione, modifica ed eliminazione delle ricette non verificate.
 
 Nei dettagli, ricette, libri e regioni collegati sono navigabili con link reciproci.
 
