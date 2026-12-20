@@ -107,6 +107,11 @@ def index(request):
         "numero": request.GET.get("numero", "").strip(),
         "nome": request.GET.get("nome", "").strip(),
         "tipo": request.GET.get("tipo", "").strip(),
+        "regione": request.GET.get("regione", "").strip(),
+        "ingredienti": request.GET.get("ingredienti", "").strip(),
+        "stato": request.GET.get("stato", "").strip(),
+        "pubblicazioni_min": request.GET.get("pubblicazioni_min", "").strip(),
+        "pubblicazioni_max": request.GET.get("pubblicazioni_max", "").strip(),
         "codice": request.GET.get("codice", "").strip(),
     }
     results = []
@@ -186,16 +191,54 @@ def index(request):
             publication_count=Count("publications", distinct=True),
             first_region=Min("regions__name"),
         ).prefetch_related("regions").order_by("number")
-        if filters["numero"]:
-            if filters["numero"].isdigit():
-                results = results.filter(number=int(filters["numero"]))
-            else:
-                results = results.none()
-                filter_error = True
         if filters["nome"]:
             results = results.filter(title__icontains=filters["nome"])
         if filters["tipo"]:
             results = results.filter(type__icontains=filters["tipo"])
+        if filters["regione"]:
+            results = results.filter(
+                regions__name__icontains=filters["regione"]
+            ).distinct()
+        if filters["ingredienti"]:
+            ingredienti = [
+                nome.strip()
+                for nome in filters["ingredienti"].split(",")
+                if nome.strip()
+            ]
+            for ingrediente in ingredienti:
+                results = results.filter(ingredients__name__icontains=ingrediente)
+            results = results.distinct()
+        if filters["stato"] == "verificata":
+            results = results.filter(verified=True)
+        elif filters["stato"] == "non_verificata":
+            results = results.filter(verified=False)
+
+        parsed_numbers = {}
+        for field in ("pubblicazioni_min", "pubblicazioni_max"):
+            value = filters[field]
+            if value and not value.isdigit():
+                filter_error = True
+            elif value:
+                parsed_numbers[field] = int(value)
+
+        if (
+            "pubblicazioni_min" in parsed_numbers
+            and "pubblicazioni_max" in parsed_numbers
+            and parsed_numbers["pubblicazioni_min"] > parsed_numbers["pubblicazioni_max"]
+        ):
+            filter_error = True
+
+        if filter_error:
+            results = results.none()
+        else:
+            if "pubblicazioni_min" in parsed_numbers:
+                results = results.filter(
+                    publication_count__gte=parsed_numbers["pubblicazioni_min"]
+                )
+            if "pubblicazioni_max" in parsed_numbers:
+                results = results.filter(
+                    publication_count__lte=parsed_numbers["pubblicazioni_max"]
+                )
     else:
         results = Region.objects.annotate(
             recipe_count=Count("recipes", distinct=True),

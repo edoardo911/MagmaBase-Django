@@ -53,16 +53,38 @@
                         </div>
                     {% elif entity == "ricetta" %}
                         <div class="mb-3">
-                            <label class="form-label" for="numero">Numero</label>
-                            <input class="form-control" id="numero" name="numero" inputmode="numeric" value="{{ filters.numero }}">
-                        </div>
-                        <div class="mb-3">
                             <label class="form-label" for="nome">Nome</label>
                             <input class="form-control" id="nome" name="nome" value="{{ filters.nome }}">
                         </div>
                         <div class="mb-3">
                             <label class="form-label" for="tipo">Tipo</label>
                             <input class="form-control" id="tipo" name="tipo" value="{{ filters.tipo }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="ingredienti">Ingredienti</label>
+                            <input class="form-control" id="ingredienti" name="ingredienti" value="{{ filters.ingredienti }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="regione">Regione</label>
+                            <input class="form-control" id="regione" name="regione" value="{{ filters.regione }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="stato">Stato</label>
+                            <select class="form-select" id="stato" name="stato">
+                                <option value="">Tutte</option>
+                                <option value="verificata" {% if filters.stato == "verificata" %}selected{% endif %}>Verificate</option>
+                                <option value="non_verificata" {% if filters.stato == "non_verificata" %}selected{% endif %}>Non verificate</option>
+                            </select>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label" for="pubblicazioni_min">Pubblicazioni da</label>
+                                <input class="form-control" id="pubblicazioni_min" name="pubblicazioni_min" inputmode="numeric" value="{{ filters.pubblicazioni_min }}">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label" for="pubblicazioni_max">Pubblicazioni a</label>
+                                <input class="form-control" id="pubblicazioni_max" name="pubblicazioni_max" inputmode="numeric" value="{{ filters.pubblicazioni_max }}">
+                            </div>
                         </div>
                     {% else %}
                         <div class="mb-3">
