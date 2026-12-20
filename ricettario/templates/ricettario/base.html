@@ -35,6 +35,7 @@
             <a class="nav-link px-3 {% if entity == 'libro' %}active{% endif %}" href="{% url 'index' %}?entity=libro">Libri</a>
             <a class="nav-link px-3 {% if entity == 'ricetta' %}active{% endif %}" href="{% url 'index' %}?entity=ricetta">Ricette</a>
             <a class="nav-link px-3 {% if entity == 'regione' %}active{% endif %}" href="{% url 'index' %}?entity=regione">Regioni</a>
+            <a class="nav-link px-3 {% if entity == 'ingrediente' %}active{% endif %}" href="{% url 'index' %}?entity=ingrediente">Ingredienti</a>
             <a class="btn btn-rose ms-md-auto" href="{% url 'recipe_create' %}">Crea ricetta <span aria-hidden="true">+</span></a>
         </div>
     </nav>

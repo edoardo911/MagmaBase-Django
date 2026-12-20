@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import Count, Min
+from django.db.models import Count, F, Min
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -8,7 +8,7 @@ from .forms import RecipeForm
 from .models import Book, Recipe, RecipePublication, Region
 
 
-ENTITIES = {"libro": "Libri", "ricetta": "Ricette", "regione": "Regioni"}
+ENTITIES = {"libro": "Libri", "ricetta": "Ricette", "regione": "Regioni", "ingrediente": "Ingredienti"}
 RECIPE_TYPES = dict(Recipe.Type.choices)
 ROWS_PER_PAGE = 10
 DETAIL_ROWS_PER_PAGE = 10
@@ -28,7 +28,14 @@ SORT_COLUMNS = {
         "publication_count": "publication_count",
         "verified": "verified",
     },
-    "regione": {"name": "name", "recipe_count": "recipe_count"},
+    "regione": {
+        "name": "name",
+        "recipe_count": "recipe_count"
+    },
+    "ingrediente": {
+        "name": "ingredient_name",
+        "recipe_count": "recipe_count"
+    },
 }
 
 
@@ -239,6 +246,40 @@ def index(request):
                 results = results.filter(
                     publication_count__lte=parsed_numbers["pubblicazioni_max"]
                 )
+
+    elif entity == "ingrediente":
+        results = (
+            Recipe.objects.values(ingredient_name=F("ingredients__name"))
+            .exclude(ingredient_name__isnull=True)
+            .annotate(recipe_count=Count("pk", distinct=True))
+            .order_by("ingredient_name")
+        )
+        if filters["nome"]:
+            results = results.filter(ingredient_name__icontains=filters["nome"])
+
+        parsed_numbers = {}
+        for field in ("ricette_min", "ricette_max"):
+            value = filters[field]
+            if value and not value.isdigit():
+                filter_error = True
+            elif value:
+                parsed_numbers[field] = int(value)
+
+        if (
+            "ricette_min" in parsed_numbers
+            and "ricette_max" in parsed_numbers
+            and parsed_numbers["ricette_min"] > parsed_numbers["ricette_max"]
+        ):
+            filter_error = True
+
+        if filter_error:
+            results = results.none()
+        else:
+            if "ricette_min" in parsed_numbers:
+                results = results.filter(recipe_count__gte=parsed_numbers["ricette_min"])
+            if "ricette_max" in parsed_numbers:
+                results = results.filter(recipe_count__lte=parsed_numbers["ricette_max"])
+
     else:
         results = Region.objects.annotate(
             recipe_count=Count("recipes", distinct=True),
@@ -276,7 +317,8 @@ def index(request):
     if sort_key:
         sort_field = SORT_COLUMNS[entity][sort_key]
         prefix = "-" if sort_order == "desc" else ""
-        results = results.order_by(f"{prefix}{sort_field}", f"{prefix}pk")
+        tiebreak = "ingredient_name" if entity == "ingrediente" else "pk"
+        results = results.order_by(f"{prefix}{sort_field}", f"{prefix}{tiebreak}")
 
     sort_urls = {}
     for column in SORT_COLUMNS[entity]:

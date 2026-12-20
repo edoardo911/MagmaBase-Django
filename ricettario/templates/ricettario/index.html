@@ -86,7 +86,7 @@
                                 <input class="form-control" id="pubblicazioni_max" name="pubblicazioni_max" inputmode="numeric" value="{{ filters.pubblicazioni_max }}">
                             </div>
                         </div>
-                    {% else %}
+                    {% elif entity == "regione" %}
                         <div class="mb-3">
                             <label class="form-label" for="nome">Nome</label>
                             <input class="form-control" id="nome" name="nome" value="{{ filters.nome }}">
@@ -94,6 +94,21 @@
                         <div class="mb-3">
                             <label class="form-label" for="ricetta">Ricetta</label>
                             <input class="form-control" id="ricetta" name="ricetta" value="{{ filters.ricetta }}">
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label" for="ricette_min">Ricette da</label>
+                                <input class="form-control" id="ricette_min" name="ricette_min" inputmode="numeric" value="{{ filters.ricette_min }}">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label" for="ricette_max">Ricette a</label>
+                                <input class="form-control" id="ricette_max" name="ricette_max" inputmode="numeric" value="{{ filters.ricette_max }}">
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="mb-3">
+                            <label class="form-label" for="nome">Nome</label>
+                            <input class="form-control" id="nome" name="nome" value="{{ filters.nome }}">
                         </div>
                         <div class="row g-2 mb-3">
                             <div class="col-6">
@@ -163,6 +178,11 @@
                             <th><a class="table-sort-link" href="?{{ sort_urls.publication_count }}#risultati">N. pubblicazioni{% if sort_field == "publication_count" %}{% if sort_order == "asc" %} ↑{% else %} ↓{% endif %}{% endif %}</a></th>
                             <th><a class="table-sort-link" href="?{{ sort_urls.verified }}#risultati">Stato{% if sort_field == "verified" %}{% if sort_order == "asc" %} ↑{% else %} ↓{% endif %}{% endif %}</a></th>
                         </tr>
+                    {% elif entity == "regione" %}
+                        <tr>
+                            <th><a class="table-sort-link" href="?{{ sort_urls.name }}#risultati">Nome{% if sort_field == "name" %}{% if sort_order == "asc" %} ↑{% else %} ↓{% endif %}{% endif %}</a></th>
+                            <th><a class="table-sort-link" href="?{{ sort_urls.recipe_count }}#risultati">N. ricette{% if sort_field == "recipe_count" %}{% if sort_order == "asc" %} ↑{% else %} ↓{% endif %}{% endif %}</a></th>
+                        </tr>
                     {% else %}
                         <tr>
                             <th><a class="table-sort-link" href="?{{ sort_urls.name }}#risultati">Nome{% if sort_field == "name" %}{% if sort_order == "asc" %} ↑{% else %} ↓{% endif %}{% endif %}</a></th>
@@ -190,11 +210,17 @@
                                 <td class="text-end"><a class="cell-link" href="{{ url }}" tabindex="-1">{{ item.publication_count }}</a></td>
                                 <td><a class="cell-link" href="{{ url }}" tabindex="-1">{% if item.verified %}Verificata{% else %}Non verificata{% endif %}</a></td>
                             </tr>
-                        {% else %}
+                        {% elif entity == "regione" %}
                             {% url 'detail' 'regione' item.pk as url %}
                             <tr>
                                 <td><a class="cell-link" href="{{ url }}">{{ item.name }}</a></td>
                                 <td class="text-end"><a class="cell-link" href="{{ url }}" tabindex="-1">{{ item.recipe_count }}</a></td>
+                            </tr>
+                        {% else %}
+                            {% url 'index' as url_index %}
+                            <tr>
+                                <td><a class="cell-link" href="{{ url_index }}?entity=ricetta&amp;ingredienti={{ item.ingredient_name|urlencode }}">{{ item.ingredient_name }}</a></td>
+                                <td class="text-end"><a class="cell-link" href="{{ url_index }}?entity=ricetta&amp;ingredienti={{ item.ingredient_name|urlencode }}" tabindex="-1">{{ item.recipe_count }}</a></td>
                             </tr>
                         {% endif %}
                     {% endfor %}
