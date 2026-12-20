@@ -66,12 +66,22 @@
                         </div>
                     {% else %}
                         <div class="mb-3">
-                            <label class="form-label" for="codice">Codice</label>
-                            <input class="form-control" id="codice" name="codice" inputmode="numeric" value="{{ filters.codice }}">
-                        </div>
-                        <div class="mb-3">
                             <label class="form-label" for="nome">Nome</label>
                             <input class="form-control" id="nome" name="nome" value="{{ filters.nome }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="ricetta">Ricetta</label>
+                            <input class="form-control" id="ricetta" name="ricetta" value="{{ filters.ricetta }}">
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label" for="ricette_min">Ricette da</label>
+                                <input class="form-control" id="ricette_min" name="ricette_min" inputmode="numeric" value="{{ filters.ricette_min }}">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label" for="ricette_max">Ricette a</label>
+                                <input class="form-control" id="ricette_max" name="ricette_max" inputmode="numeric" value="{{ filters.ricette_max }}">
+                            </div>
                         </div>
                     {% endif %}
                     <button class="btn btn-rose w-100" type="submit">Cerca</button>

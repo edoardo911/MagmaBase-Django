@@ -200,14 +200,35 @@ def index(request):
         results = Region.objects.annotate(
             recipe_count=Count("recipes", distinct=True),
         ).order_by("code")
-        if filters["codice"]:
-            if filters["codice"].isdigit():
-                results = results.filter(code=int(filters["codice"]))
-            else:
-                results = results.none()
-                filter_error = True
         if filters["nome"]:
             results = results.filter(name__icontains=filters["nome"])
+        if filters["ricetta"]:
+            results = results.filter(
+                recipes__title__icontains=filters["ricetta"]
+            ).distinct()
+
+        parsed_numbers = {}
+        for field in ("ricette_min", "ricette_max"):
+            value = filters[field]
+            if value and not value.isdigit():
+                filter_error = True
+            elif value:
+                parsed_numbers[field] = int(value)
+
+        if (
+            "ricette_min" in parsed_numbers
+            and "ricette_max" in parsed_numbers
+            and parsed_numbers["ricette_min"] > parsed_numbers["ricette_max"]
+        ):
+            filter_error = True
+
+        if filter_error:
+            results = results.none()
+        else:
+            if "ricette_min" in parsed_numbers:
+                results = results.filter(recipe_count__gte=parsed_numbers["ricette_min"])
+            if "ricette_max" in parsed_numbers:
+                results = results.filter(recipe_count__lte=parsed_numbers["ricette_max"])
 
     if sort_key:
         sort_field = SORT_COLUMNS[entity][sort_key]
