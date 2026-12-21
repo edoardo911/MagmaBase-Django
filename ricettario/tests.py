@@ -184,6 +184,15 @@ class RicettarioViewsTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Pasta")
         self.assertContains(response, "Cucina regionale")
+        self.assertContains(response, 'data-bs-target="#deleteRecipeModal"')
+        self.assertContains(response, "Conferma eliminazione")
+        self.assertContains(response, "Questa operazione non può essere annullata.")
+        self.assertContains(
+            response,
+            f'action="{reverse("recipe_delete", args=[self.recipe.pk])}"',
+        )
+        self.assertNotContains(response, "onsubmit=")
+        self.assertNotContains(response, "confirm(")
         self.assertContains(
             response,
             f'href="{reverse("detail", args=["regione", self.region.pk])}">Lombardia</a>',
@@ -346,6 +355,11 @@ class RicettarioViewsTests(TestCase):
         self.assertNotContains(response, "Pasta al forno aggiornata")
 
     def test_verified_recipes_cannot_be_changed_or_deleted(self):
+        response = self.client.get(
+            reverse("detail", args=["ricetta", self.verified_recipe.pk])
+        )
+        self.assertNotContains(response, "deleteRecipeModal")
+
         response = self.client.post(
             reverse("recipe_edit", args=[self.verified_recipe.pk]),
             {"title": "Modifica vietata", "type": Recipe.Type.PRIMO},

@@ -97,10 +97,7 @@
                     {% if not item.verified %}
                         <div class="d-flex gap-2 mt-4">
                             <a class="btn btn-rose" href="{% url 'recipe_edit' item.pk %}">Modifica</a>
-                            <form method="post" action="{% url 'recipe_delete' item.pk %}" onsubmit="return confirm('Vuoi eliminare questa ricetta?');">
-                                {% csrf_token %}
-                                <button class="btn btn-outline-danger" type="submit">Elimina</button>
-                            </form>
+                            <button class="btn btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#deleteRecipeModal">Elimina</button>
                         </div>
                     {% endif %}
                 {% else %}
@@ -134,4 +131,26 @@
         </div>
     </div>
 </div>
+{% if entity == "ricetta" and not item.verified %}
+    <div class="modal fade" id="deleteRecipeModal" tabindex="-1" aria-labelledby="deleteRecipeTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form method="post" action="{% url 'recipe_delete' item.pk %}">
+                    {% csrf_token %}
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="deleteRecipeTitle">Conferma eliminazione</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Annulla"></button>
+                    </div>
+                    <div class="modal-body">
+                        Vuoi eliminare la ricetta <strong>{{ item.title }}</strong>? Questa operazione non può essere annullata.
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annulla</button>
+                        <button type="submit" class="btn btn-danger">Elimina ricetta</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+{% endif %}
 {% endblock %}
