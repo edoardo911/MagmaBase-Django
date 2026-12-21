@@ -283,27 +283,67 @@ class RicettarioViewsTests(TestCase):
         self.assertEqual(regional_recipes.paginator.count, 21)
         self.assertEqual(len(regional_recipes.object_list), 10)
 
+    def test_recipe_form_shows_region_choices_and_existing_selection(self):
+        response = self.client.get(reverse("recipe_create"))
+        self.assertContains(response, "Regioni")
+        self.assertContains(response, "Lombardia")
+        self.assertContains(response, 'class="region-options border rounded p-3 bg-white"')
+
+        response = self.client.get(
+            reverse("recipe_edit", args=[self.recipe.pk])
+        )
+        self.assertContains(
+            response,
+            f'value="{self.region.pk}" id="id_regions_0" checked',
+        )
+
     def test_unverified_recipes_can_be_created_edited_and_deleted(self):
+        piemont_region = Region.objects.create(name="Piemonte")
         response = self.client.post(
             reverse("recipe_create"),
-            {"title": "Risotto", "type": Recipe.Type.PRIMO},
+            {
+                "title": "Risotto",
+                "type": Recipe.Type.PRIMO,
+                "regions": [self.region.pk, piemont_region.pk],
+            },
         )
-        self.assertRedirects(response, reverse("index"))
+        self.assertRedirects(response, f"{reverse('index')}?entity=ricetta")
         risotto = Recipe.objects.get(title="Risotto")
         self.assertFalse(risotto.verified)
+        self.assertSetEqual(
+            set(risotto.regions.values_list("pk", flat=True)),
+            {self.region.pk, piemont_region.pk},
+        )
+        response = self.client.get(response.url)
+        self.assertContains(response, "Risotto")
+        self.assertContains(response, "Lombardia")
+        self.assertContains(response, "Piemonte")
 
         response = self.client.post(
             reverse("recipe_edit", args=[self.recipe.pk]),
-            {"title": "Pasta al forno aggiornata", "type": Recipe.Type.PRIMO},
+            {
+                "title": "Pasta al forno aggiornata",
+                "type": Recipe.Type.PRIMO,
+                "regions": [piemont_region.pk],
+            },
         )
-        self.assertRedirects(response, reverse("detail", args=["ricetta", self.recipe.pk]))
+        self.assertRedirects(response, f"{reverse('index')}?entity=ricetta")
         self.recipe.refresh_from_db()
         self.assertEqual(self.recipe.title, "Pasta al forno aggiornata")
+        self.assertQuerySetEqual(
+            self.recipe.regions.order_by("pk"),
+            [piemont_region],
+        )
+        response = self.client.get(response.url)
+        self.assertContains(response, "Pasta al forno aggiornata")
+        self.assertContains(response, "Piemonte")
 
         response = self.client.post(reverse("recipe_delete", args=[self.recipe.pk]))
-        self.assertRedirects(response, reverse("index"))
+        self.assertRedirects(response, f"{reverse('index')}?entity=ricetta")
         self.assertFalse(Recipe.objects.filter(pk=self.recipe.pk).exists())
         self.assertFalse(Ingredient.objects.filter(recipe_id=self.recipe.pk).exists())
+        response = self.client.get(response.url)
+        self.assertNotContains(response, "Pasta al forno aggiornata")
 
     def test_verified_recipes_cannot_be_changed_or_deleted(self):
         response = self.client.post(

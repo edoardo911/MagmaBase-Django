@@ -1,7 +1,9 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Count, F, Min
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from .forms import RecipeForm
@@ -410,13 +412,15 @@ def detail(request, entity, key):
     )
 
 
+@transaction.atomic
 def recipe_create(request):
     if request.method == "POST":
         form = RecipeForm(request.POST)
         if form.is_valid():
-            form.save()
+            recipe = form.save()
+            recipe.regions.set(form.cleaned_data["regions"])
             messages.success(request, "La ricetta è stata creata.")
-            return redirect("index")
+            return redirect(f"{reverse('index')}?entity=ricetta")
     else:
         form = RecipeForm()
     return render(
@@ -426,6 +430,7 @@ def recipe_create(request):
     )
 
 
+@transaction.atomic
 def recipe_edit(request, pk):
     recipe = get_object_or_404(Recipe, pk=pk)
     if recipe.verified:
@@ -436,8 +441,9 @@ def recipe_edit(request, pk):
         form = RecipeForm(request.POST, instance=recipe)
         if form.is_valid():
             form.save()
+            recipe.regions.set(form.cleaned_data["regions"])
             messages.success(request, "La ricetta è stata modificata.")
-            return redirect("detail", entity="ricetta", key=recipe.pk)
+            return redirect(f"{reverse('index')}?entity=ricetta")
     else:
         form = RecipeForm(instance=recipe)
     return render(
@@ -448,6 +454,7 @@ def recipe_edit(request, pk):
 
 
 @require_POST
+@transaction.atomic
 def recipe_delete(request, pk):
     recipe = get_object_or_404(Recipe, pk=pk)
     if recipe.verified:
@@ -456,4 +463,4 @@ def recipe_delete(request, pk):
 
     recipe.delete()
     messages.success(request, "La ricetta è stata eliminata.")
-    return redirect("index")
+    return redirect(f"{reverse('index')}?entity=ricetta")
